@@ -1,0 +1,498 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CookieBytes | Sales & Stock Management System</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.2.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        body { background: #f0f2f5; font-family: 'Segoe UI', system-ui; }
+        .login-card { border-radius: 1.5rem; box-shadow: 0 20px 35px rgba(0,0,0,0.2); background: white; max-width: 450px; margin: auto; }
+        .bg-gradient { background: linear-gradient(135deg, #1e2a3a 0%, #2c6e9e 100%); min-height: 100vh; display: flex; align-items: center; justify-content: center; }
+        .dashboard-stat { border-radius: 1rem; transition: 0.2s; cursor: default; background: white; border: none; }
+        .dashboard-stat:hover { transform: translateY(-3px); box-shadow: 0 8px 20px rgba(0,0,0,0.1); }
+        .low-stock-badge { background: #dc3545; color: white; border-radius: 20px; padding: 2px 10px; font-size: 0.7rem; font-weight: bold; }
+        .product-low-row { background-color: #fff0f0; border-left: 4px solid #dc3545; }
+        .nav-tabs .nav-link.active { background-color: #2c6e9e; color: white; border-color: #2c6e9e; }
+        .card-header-custom { background: #1e4663; color: white; border-radius: 0.8rem 0.8rem 0 0; padding: 0.7rem 1rem; }
+        footer { background: #1e2a36; color: #ccc; font-size: 0.8rem; text-align: center; padding: 12px; margin-top: 30px; }
+        .btn-primary { background-color: #2c6e9e; border-color: #235b82; }
+    </style>
+</head>
+<body>
+
+<!-- LOGIN / REGISTER CONTAINER -->
+<div id="loginContainer" class="bg-gradient">
+    <div class="login-card p-4">
+        <div class="text-center">
+            <i class="fas fa-cookie-bite fa-3x" style="color:#2c6e9e"></i>
+            <h2 class="fw-bold mt-2">CookieBytes</h2>
+            <p class="text-muted">Sales & Stock Management<br>Sweet Psalm Bakes</p>
+        </div>
+        <ul class="nav nav-pills nav-fill mb-4" id="authTab" role="tablist">
+            <li class="nav-item"><button class="nav-link active bg-dark text-white" id="loginTabBtn" data-bs-toggle="pill" data-bs-target="#loginPanel" type="button">Login</button></li>
+            <li class="nav-item"><button class="nav-link" id="regTabBtn" data-bs-toggle="pill" data-bs-target="#registerPanel" type="button">Register</button></li>
+        </ul>
+        <div class="tab-content">
+            <div class="tab-pane fade show active" id="loginPanel">
+                <input type="text" id="loginUsername" class="form-control form-control-lg mb-3" placeholder="Username" autocomplete="off">
+                <input type="password" id="loginPassword" class="form-control form-control-lg mb-3" placeholder="Password">
+                <button class="btn btn-primary w-100 py-2 fw-bold" id="doLoginBtn"><i class="fas fa-key me-2"></i> Login</button>
+                <div class="text-center mt-3 small text-muted">Demo: owner / bakes123</div>
+            </div>
+            <div class="tab-pane fade" id="registerPanel">
+                <input type="text" id="regUsername" class="form-control form-control-lg mb-3" placeholder="Username">
+                <input type="password" id="regPassword" class="form-control form-control-lg mb-3" placeholder="Password">
+                <button class="btn btn-success w-100 py-2 fw-bold" id="doRegisterBtn"><i class="fas fa-user-plus me-2"></i> Register</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- MAIN DASHBOARD (hidden until login) -->
+<div id="dashboardContainer" style="display: none;">
+    <!-- Navbar -->
+    <nav class="navbar navbar-dark bg-dark px-3">
+        <a class="navbar-brand" href="#"><i class="fas fa-store me-2"></i>CookieBytes · Sweet Psalm Bakes</a>
+        <div class="ms-auto d-flex gap-3 align-items-center">
+            <span class="text-light"><i class="fas fa-user-circle"></i> <span id="currentUserDisplay"></span></span>
+            <button class="btn btn-outline-light btn-sm" id="logoutBtn"><i class="fas fa-sign-out-alt"></i> Logout</button>
+        </div>
+    </nav>
+
+    <div class="container-fluid px-4 py-3">
+        <!-- Dashboard Stats (low stock alerts, total products, today's sales) -->
+        <div class="row g-4 mb-4">
+            <div class="col-md-4">
+                <div class="card dashboard-stat shadow-sm">
+                    <div class="card-body d-flex align-items-center">
+                        <div class="bg-primary bg-opacity-10 p-3 rounded me-3"><i class="fas fa-boxes fa-2x text-primary"></i></div>
+                        <div><h6 class="text-muted">Total Products</h6><h2 class="fw-bold" id="totalProductsStat">0</h2></div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="card dashboard-stat shadow-sm">
+                    <div class="card-body d-flex align-items-center">
+                        <div class="bg-danger bg-opacity-10 p-3 rounded me-3"><i class="fas fa-exclamation-triangle fa-2x text-danger"></i></div>
+                        <div><h6 class="text-muted">Low Stock Items</h6><h2 class="fw-bold" id="lowStockCountStat">0</h2><div id="lowStockAlertMsg" class="small text-danger fw-bold"></div></div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="card dashboard-stat shadow-sm">
+                    <div class="card-body d-flex align-items-center">
+                        <div class="bg-success bg-opacity-10 p-3 rounded me-3"><i class="fas fa-chart-line fa-2x text-success"></i></div>
+                        <div><h6 class="text-muted">Today's Sales (Delivered)</h6><h2 class="fw-bold" id="todaySalesStat">₱0</h2></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- TABS: Products, Orders, Stock Adjust, Reports -->
+        <ul class="nav nav-tabs mb-3" id="mainTabs">
+            <li class="nav-item"><button class="nav-link active" data-bs-toggle="tab" data-bs-target="#productsTab">📦 Products</button></li>
+            <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#ordersTab">🛒 Orders</button></li>
+            <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#inventoryTab">⚙️ Stock Adjust</button></li>
+            <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#reportsTab">📊 Reports</button></li>
+        </ul>
+
+        <div class="tab-content">
+            <!-- PRODUCTS TAB -->
+            <div class="tab-pane fade show active" id="productsTab">
+                <div class="card shadow-sm">
+                    <div class="card-header-custom d-flex justify-content-between">
+                        <span><i class="fas fa-cake"></i> Product Management (CRUD)</span>
+                        <button class="btn btn-sm btn-light" id="addProductBtn"><i class="fas fa-plus"></i> Add Product</button>
+                    </div>
+                    <div class="card-body">
+                        <div class="table-responsive">
+                            <table class="table table-hover align-middle" id="productsTable">
+                                <thead class="table-light"><tr><th>Name</th><th>Category</th><th>Price</th><th>Stock</th><th>Threshold</th><th>Status</th><th>Actions</th></tr></thead>
+                                <tbody id="productsTableBody"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ORDERS TAB -->
+            <div class="tab-pane fade" id="ordersTab">
+                <div class="card shadow-sm">
+                    <div class="card-header-custom d-flex justify-content-between">
+                        <span><i class="fas fa-clipboard-list"></i> Order Management (Retail / Reseller)</span>
+                        <button class="btn btn-sm btn-light" id="newOrderBtn"><i class="fas fa-plus"></i> New Order</button>
+                    </div>
+                    <div class="card-body">
+                        <div class="table-responsive">
+                            <table class="table table-bordered" id="ordersTable">
+                                <thead class="table-dark"><tr><th>ID</th><th>Customer</th><th>Type</th><th>Date</th><th>Total</th><th>Status</th><th>Update Status</th></tr></thead>
+                                <tbody id="ordersTableBody"></tbody>
+                            </table>
+                        </div>
+                        <small class="text-muted"><i class="fas fa-info-circle"></i> Change status: PENDING → PACKED → DELIVERED. Delivered orders count towards today's sales.</small>
+                    </div>
+                </div>
+            </div>
+
+            <!-- STOCK ADJUST TAB -->
+            <div class="tab-pane fade" id="inventoryTab">
+                <div class="card shadow-sm">
+                    <div class="card-header-custom">Manual Stock Adjustment & Inventory Logging</div>
+                    <div class="card-body">
+                        <div class="row g-3 align-items-end">
+                            <div class="col-md-5"><label>Select Product</label><select id="adjustProductSelect" class="form-select"></select></div>
+                            <div class="col-md-4"><label>Quantity Change (+/-)</label><input type="number" id="adjustQty" class="form-control" placeholder="e.g., +10 or -3"></div>
+                            <div class="col-md-3"><button class="btn btn-warning w-100" id="applyStockBtn">Apply Adjustment</button></div>
+                        </div>
+                        <hr>
+                        <div class="alert alert-info"><i class="fas fa-bell"></i> <strong>Low‑stock alert</strong>: When stock ≤ threshold, dashboard and product list show warnings automatically.</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- REPORTS TAB -->
+            <div class="tab-pane fade" id="reportsTab">
+                <div class="row g-4">
+                    <div class="col-md-6"><div class="card h-100"><div class="card-header bg-white fw-bold">📅 Daily Sales Report</div><div class="card-body" id="dailySalesCard">Loading...</div></div></div>
+                    <div class="col-md-6"><div class="card h-100"><div class="card-header bg-white fw-bold">🏆 Top Selling Products</div><div class="card-body"><ul id="topProductsList" class="list-group"></ul></div></div></div>
+                    <div class="col-12"><div class="card"><div class="card-header bg-white fw-bold">📋 Inventory Snapshot</div><div class="card-body"><div class="table-responsive"><table class="table table-sm" id="inventoryReportTable"><thead><tr><th>Product</th><th>Stock</th><th>Threshold</th><th>Status</th></tr></thead><tbody id="inventoryReportBody"></tbody></table></div><button class="btn btn-outline-secondary btn-sm mt-2" id="exportCsvBtn"><i class="fas fa-download"></i> Export CSV</button></div></div></div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <footer><i class="fas fa-copyright"></i> CookieBytes - Sales & Stock Management System | Sweet Psalm Bakes | Prototype Chapter 3</footer>
+</div>
+
+<!-- Product Modal -->
+<div class="modal fade" id="productModal" tabindex="-1"><div class="modal-dialog"><div class="modal-content"><div class="modal-header bg-primary text-white"><h5 class="modal-title">Product Details</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div><div class="modal-body"><input type="hidden" id="editProductId"><input type="text" id="prodName" class="form-control mb-2" placeholder="Product Name"><input type="text" id="prodCategory" class="form-control mb-2" placeholder="Category"><input type="number" id="prodPrice" class="form-control mb-2" placeholder="Price (₱)" step="0.01"><input type="number" id="prodStock" class="form-control mb-2" placeholder="Current Stock"><input type="number" id="prodThreshold" class="form-control mb-2" placeholder="Reorder Threshold"></div><div class="modal-footer"><button class="btn btn-primary" id="saveProductBtn">Save</button></div></div></div></div>
+
+<!-- Order Modal -->
+<div class="modal fade" id="orderModal" tabindex="-1"><div class="modal-dialog modal-lg"><div class="modal-content"><div class="modal-header bg-dark text-white"><h5 class="modal-title">Create New Order</h5><button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button></div><div class="modal-body"><div class="row mb-3"><div class="col"><label>Order Type</label><select id="orderTypeSelect" class="form-select"><option value="RETAIL">Retail Customer</option><option value="RESELLER">Reseller</option></select></div><div class="col"><label>Customer / Reseller Name</label><input type="text" id="orderCustomerName" class="form-control"></div></div><label>Order Items</label><div id="orderItemsArea"></div><button type="button" class="btn btn-secondary btn-sm mt-2" id="addItemRowBtn">+ Add Item</button><hr><button class="btn btn-success w-100 mt-2" id="placeOrderBtn">Place Order (auto-deduct stock)</button></div></div></div></div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.2.3/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+    // ------ STORAGE KEYS ------
+    const STORAGE_USERS = "cookiebytes_users";
+    const STORAGE_PRODUCTS = "cookiebytes_products";
+    const STORAGE_ORDERS = "cookiebytes_orders";
+    const SESSION_KEY = "cookiebytes_logged_user";
+
+    function getUsers() { return JSON.parse(localStorage.getItem(STORAGE_USERS) || '[]'); }
+    function saveUsers(u) { localStorage.setItem(STORAGE_USERS, JSON.stringify(u)); }
+    function getProducts() { return JSON.parse(localStorage.getItem(STORAGE_PRODUCTS) || '[]'); }
+    function saveProducts(p) { localStorage.setItem(STORAGE_PRODUCTS, JSON.stringify(p)); refreshAllUI(); }
+    function getOrders() { return JSON.parse(localStorage.getItem(STORAGE_ORDERS) || '[]'); }
+    function saveOrders(o) { localStorage.setItem(STORAGE_ORDERS, JSON.stringify(o)); refreshAllUI(); }
+
+    let currentUser = null;
+
+    // Initialize demo data
+    function initDemoData() {
+        let users = getUsers();
+        if (users.length === 0) saveUsers([{ username: "owner", password: "bakes123" }]);
+        let products = getProducts();
+        if (products.length === 0) {
+            products = [
+                { id: 101, name: "Classic Brownie", category: "Brownies", price: 85, stockQuantity: 24, reorderThreshold: 10 },
+                { id: 102, name: "Choco Chip Cookie", category: "Cookies", price: 45, stockQuantity: 7, reorderThreshold: 12 },
+                { id: 103, name: "Red Velvet Cookie", category: "Cookies", price: 55, stockQuantity: 3, reorderThreshold: 5 },
+                { id: 104, name: "Cheese Brownie", category: "Brownies", price: 95, stockQuantity: 18, reorderThreshold: 8 }
+            ];
+            saveProducts(products);
+        }
+        let orders = getOrders();
+        if (orders.length === 0) {
+            let today = new Date().toISOString().slice(0,10);
+            orders = [
+                { id: 1001, customerName: "BulSU Reseller", orderType: "RESELLER", orderDate: today, totalAmount: 450, status: "DELIVERED", items: [{productName:"Choco Chip Cookie", qty:10, price:45}] },
+                { id: 1002, customerName: "Maria Cruz", orderType: "RETAIL", orderDate: today, totalAmount: 230, status: "PENDING", items: [{productName:"Classic Brownie", qty:2, price:85},{productName:"Red Velvet Cookie",qty:1,price:55}] }
+            ];
+            saveOrders(orders);
+        }
+    }
+
+    // Authentication Functions
+    function handleLogin(username, password) {
+        let users = getUsers();
+        let user = users.find(u => u.username === username && u.password === password);
+        if (user) {
+            currentUser = username;
+            sessionStorage.setItem(SESSION_KEY, username);
+            document.getElementById("loginContainer").style.display = "none";
+            document.getElementById("dashboardContainer").style.display = "block";
+            document.getElementById("currentUserDisplay").innerText = username;
+            refreshAllUI();
+            return true;
+        }
+        return false;
+    }
+    function handleRegister(username, password) {
+        if (!username || !password) { alert("Username and password required"); return false; }
+        let users = getUsers();
+        if (users.find(u => u.username === username)) { alert("Username already exists"); return false; }
+        users.push({ username, password });
+        saveUsers(users);
+        alert("Registration successful! Please login.");
+        return true;
+    }
+    function logout() {
+        sessionStorage.removeItem(SESSION_KEY);
+        currentUser = null;
+        document.getElementById("dashboardContainer").style.display = "none";
+        document.getElementById("loginContainer").style.display = "flex";
+    }
+    function checkAutoLogin() {
+        let saved = sessionStorage.getItem(SESSION_KEY);
+        if (saved && getUsers().find(u => u.username === saved)) {
+            currentUser = saved;
+            document.getElementById("loginContainer").style.display = "none";
+            document.getElementById("dashboardContainer").style.display = "block";
+            document.getElementById("currentUserDisplay").innerText = saved;
+            refreshAllUI();
+            return true;
+        }
+        return false;
+    }
+
+    // Refresh all UI components
+    function refreshAllUI() {
+        renderProductsTable();
+        renderOrdersTable();
+        updateDashboardStats();
+        renderInventoryReport();
+        renderDailySales();
+        renderTopProducts();
+        populateProductSelect();
+    }
+    function updateDashboardStats() {
+        let products = getProducts();
+        document.getElementById("totalProductsStat").innerText = products.length;
+        let low = products.filter(p => p.stockQuantity <= p.reorderThreshold);
+        document.getElementById("lowStockCountStat").innerText = low.length;
+        if (low.length) document.getElementById("lowStockAlertMsg").innerHTML = `⚠️ ${low.map(p=>p.name).join(", ")} low!`;
+        else document.getElementById("lowStockAlertMsg").innerHTML = "✅ All stocks healthy";
+        let orders = getOrders();
+        let today = new Date().toISOString().slice(0,10);
+        let todaySales = orders.filter(o => o.orderDate === today && o.status === "DELIVERED").reduce((s,o)=>s+o.totalAmount,0);
+        document.getElementById("todaySalesStat").innerHTML = `₱${todaySales.toFixed(2)}`;
+    }
+    function renderProductsTable() {
+        let prods = getProducts();
+        let tbody = document.getElementById("productsTableBody");
+        tbody.innerHTML = "";
+        prods.forEach(p => {
+            let low = p.stockQuantity <= p.reorderThreshold;
+            let row = tbody.insertRow();
+            if (low) row.classList.add("product-low-row");
+            row.innerHTML = `
+                <td>${escapeHtml(p.name)}</td><td>${escapeHtml(p.category)}</td><td>₱${p.price}</td>
+                <td class="${low ? 'text-danger fw-bold' : ''}">${p.stockQuantity}</td><td>${p.reorderThreshold}</td>
+                <td>${low ? '<span class="low-stock-badge"><i class="fas fa-bell"></i> Low Stock</span>' : 'OK'}</td>
+                <td><button class="btn btn-sm btn-outline-primary edit-product" data-id="${p.id}">Edit</button> <button class="btn btn-sm btn-outline-danger delete-product" data-id="${p.id}">Del</button></td>
+            `;
+        });
+        document.querySelectorAll('.edit-product').forEach(btn => btn.addEventListener('click', (e) => openProductModal(parseInt(btn.dataset.id))));
+        document.querySelectorAll('.delete-product').forEach(btn => btn.addEventListener('click', (e) => { if(confirm("Delete product?")) { let newProds = getProducts().filter(p=>p.id != btn.dataset.id); saveProducts(newProds); } }));
+    }
+    function openProductModal(id) {
+        if (id) {
+            let prod = getProducts().find(p=>p.id === id);
+            if (prod) {
+                document.getElementById("editProductId").value = prod.id;
+                document.getElementById("prodName").value = prod.name;
+                document.getElementById("prodCategory").value = prod.category;
+                document.getElementById("prodPrice").value = prod.price;
+                document.getElementById("prodStock").value = prod.stockQuantity;
+                document.getElementById("prodThreshold").value = prod.reorderThreshold;
+            }
+        } else {
+            document.getElementById("editProductId").value = "";
+            document.getElementById("prodName").value = "";
+            document.getElementById("prodCategory").value = "";
+            document.getElementById("prodPrice").value = "";
+            document.getElementById("prodStock").value = 0;
+            document.getElementById("prodThreshold").value = 5;
+        }
+        new bootstrap.Modal(document.getElementById("productModal")).show();
+    }
+    function saveProductFromModal() {
+        let id = document.getElementById("editProductId").value;
+        let name = document.getElementById("prodName").value.trim();
+        let category = document.getElementById("prodCategory").value.trim();
+        let price = parseFloat(document.getElementById("prodPrice").value);
+        let stock = parseInt(document.getElementById("prodStock").value);
+        let thresh = parseInt(document.getElementById("prodThreshold").value);
+        if (!name || isNaN(price)) { alert("Valid product data required"); return; }
+        let prods = getProducts();
+        if (id) {
+            let idx = prods.findIndex(p=>p.id == id);
+            if (idx !== -1) prods[idx] = { ...prods[idx], name, category, price, stockQuantity: stock, reorderThreshold: thresh };
+        } else {
+            prods.push({ id: Date.now(), name, category, price, stockQuantity: stock, reorderThreshold: thresh });
+        }
+        saveProducts(prods);
+        bootstrap.Modal.getInstance(document.getElementById("productModal")).hide();
+    }
+    function renderOrdersTable() {
+        let orders = getOrders();
+        let tbody = document.getElementById("ordersTableBody");
+        tbody.innerHTML = "";
+        orders.slice().reverse().forEach(order => {
+            let row = tbody.insertRow();
+            row.innerHTML = `
+                <td>${order.id}</td><td>${escapeHtml(order.customerName)}</td><td>${order.orderType}</td><td>${order.orderDate}</td><td>₱${order.totalAmount.toFixed(2)}</td>
+                <td><span class="badge bg-${order.status==='DELIVERED'?'success':order.status==='PACKED'?'warning':'secondary'}">${order.status}</span></td>
+                <td><select class="form-select form-select-sm status-update" data-id="${order.id}"><option ${order.status==='PENDING'?'selected':''}>PENDING</option><option ${order.status==='PACKED'?'selected':''}>PACKED</option><option ${order.status==='DELIVERED'?'selected':''}>DELIVERED</option></select></td>
+            `;
+            row.querySelector('.status-update').addEventListener('change', (e) => {
+                let ordersUpd = getOrders();
+                let o = ordersUpd.find(ord => ord.id === order.id);
+                if (o) { o.status = e.target.value; saveOrders(ordersUpd); }
+            });
+        });
+    }
+    function populateProductSelect() {
+        let prods = getProducts();
+        let select = document.getElementById("adjustProductSelect");
+        select.innerHTML = prods.map(p => `<option value="${p.id}">${escapeHtml(p.name)} (stock: ${p.stockQuantity})</option>`).join('');
+    }
+    function manualStockAdjust() {
+        let prodId = parseInt(document.getElementById("adjustProductSelect").value);
+        let change = parseInt(document.getElementById("adjustQty").value);
+        if (isNaN(change)) { alert("Enter a number"); return; }
+        let prods = getProducts();
+        let prod = prods.find(p=>p.id === prodId);
+        if (prod) {
+            prod.stockQuantity = Math.max(0, prod.stockQuantity + change);
+            saveProducts(prods);
+            document.getElementById("adjustQty").value = "";
+            alert(`Stock of "${prod.name}" updated to ${prod.stockQuantity}`);
+        }
+    }
+    // Order creation helpers
+    function resetOrderModal() {
+        document.getElementById("orderCustomerName").value = "";
+        document.getElementById("orderTypeSelect").value = "RETAIL";
+        document.getElementById("orderItemsArea").innerHTML = "";
+        addOrderItemRow();
+    }
+    function addOrderItemRow() {
+        let container = document.getElementById("orderItemsArea");
+        let prods = getProducts();
+        let options = prods.map(p => `<option value="${p.id}" data-price="${p.price}">${escapeHtml(p.name)} (₱${p.price})</option>`).join('');
+        let div = document.createElement("div");
+        div.className = "row mb-2 align-items-center";
+        div.innerHTML = `<div class="col-md-6"><select class="form-select order-prod-select">${options}</select></div><div class="col-md-4"><input type="number" class="form-control order-qty" placeholder="Qty" value="1" min="1"></div><div class="col-md-2"><button class="btn btn-danger btn-sm remove-item"><i class="fas fa-times"></i></button></div>`;
+        div.querySelector('.remove-item').onclick = () => div.remove();
+        container.appendChild(div);
+    }
+    function placeNewOrder() {
+        let customer = document.getElementById("orderCustomerName").value.trim();
+        if (!customer) { alert("Customer name required"); return; }
+        let type = document.getElementById("orderTypeSelect").value;
+        let rows = document.querySelectorAll("#orderItemsArea .row");
+        let items = [];
+        for (let row of rows) {
+            let prodId = parseInt(row.querySelector(".order-prod-select").value);
+            let qty = parseInt(row.querySelector(".order-qty").value);
+            if (isNaN(qty) || qty <= 0) continue;
+            items.push({ productId: prodId, quantity: qty });
+        }
+        if (items.length === 0) { alert("Add at least one item"); return; }
+        let prods = getProducts();
+        for (let it of items) {
+            let p = prods.find(p=>p.id === it.productId);
+            if (!p || p.stockQuantity < it.quantity) { alert(`Insufficient stock for ${p?.name}`); return; }
+        }
+        let total = 0;
+        let orderItemsDetail = [];
+        for (let it of items) {
+            let p = prods.find(p=>p.id === it.productId);
+            p.stockQuantity -= it.quantity;
+            total += p.price * it.quantity;
+            orderItemsDetail.push({ productName: p.name, qty: it.quantity, price: p.price });
+        }
+        saveProducts(prods);
+        let orders = getOrders();
+        let newOrder = {
+            id: Date.now(),
+            customerName: customer,
+            orderType: type,
+            orderDate: new Date().toISOString().slice(0,10),
+            totalAmount: total,
+            status: "PENDING",
+            items: orderItemsDetail
+        };
+        orders.unshift(newOrder);
+        saveOrders(orders);
+        alert(`Order placed! Total ₱${total.toFixed(2)}. Stock deducted.`);
+        bootstrap.Modal.getInstance(document.getElementById("orderModal")).hide();
+        refreshAllUI();
+    }
+    // Reports
+    function renderDailySales() {
+        let orders = getOrders();
+        let today = new Date().toISOString().slice(0,10);
+        let delivered = orders.filter(o => o.orderDate === today && o.status === "DELIVERED");
+        let total = delivered.reduce((s,o)=>s+o.totalAmount,0);
+        document.getElementById("dailySalesCard").innerHTML = `<h3 class="text-success">₱${total.toFixed(2)}</h3><p>Delivered orders today: ${delivered.length}</p><small class="text-muted">Date: ${today}</small>`;
+    }
+    function renderTopProducts() {
+        let orders = getOrders();
+        let sales = {};
+        orders.forEach(o => { if(o.items) o.items.forEach(it => { sales[it.productName] = (sales[it.productName] || 0) + it.qty; }); });
+        let sorted = Object.entries(sales).sort((a,b)=>b[1]-a[1]).slice(0,5);
+        let ul = document.getElementById("topProductsList");
+        ul.innerHTML = sorted.map(([name,qty]) => `<li class="list-group-item d-flex justify-content-between"><span>🍪 ${name}</span><span class="badge bg-success">${qty} sold</span></li>`).join('');
+        if(!sorted.length) ul.innerHTML = "<li class='list-group-item'>No sales data yet</li>";
+    }
+    function renderInventoryReport() {
+        let prods = getProducts();
+        let tbody = document.getElementById("inventoryReportBody");
+        tbody.innerHTML = prods.map(p => `<tr><td>${escapeHtml(p.name)}</td><td>${p.stockQuantity}</td><td>${p.reorderThreshold}</td><td>${p.stockQuantity <= p.reorderThreshold ? '<span class="text-danger">⚠️ Low stock</span>' : '✅ OK'}</td></tr>`).join('');
+    }
+    function exportCSV() {
+        let prods = getProducts();
+        let csv = [["Name","Category","Price","Stock","Threshold"]];
+        prods.forEach(p => csv.push([p.name, p.category, p.price, p.stockQuantity, p.reorderThreshold]));
+        let blob = new Blob([csv.map(r=>r.join(",")).join("\n")], {type:"text/csv"});
+        let a = document.createElement("a");
+        a.href = URL.createObjectURL(blob);
+        a.download = "cookiebytes_inventory.csv";
+        a.click();
+    }
+    function escapeHtml(str) { if(!str) return ''; return str.replace(/[&<>]/g, function(m){if(m==='&') return '&amp;'; if(m==='<') return '&lt;'; if(m==='>') return '&gt;'; return m;}); }
+
+    // Event binding after DOM ready
+    document.addEventListener("DOMContentLoaded", function() {
+        initDemoData();
+        checkAutoLogin();
+
+        document.getElementById("doLoginBtn").onclick = () => {
+            let user = document.getElementById("loginUsername").value;
+            let pwd = document.getElementById("loginPassword").value;
+            if (!handleLogin(user, pwd)) alert("Invalid credentials. Use owner / bakes123");
+        };
+        document.getElementById("doRegisterBtn").onclick = () => {
+            let user = document.getElementById("regUsername").value;
+            let pwd = document.getElementById("regPassword").value;
+            if (handleRegister(user, pwd)) {
+                document.getElementById("regUsername").value = "";
+                document.getElementById("regPassword").value = "";
+                document.querySelector("#loginTabBtn").click();
+            }
+        };
+        document.getElementById("logoutBtn").onclick = logout;
+        document.getElementById("addProductBtn").onclick = () => openProductModal(null);
+        document.getElementById("saveProductBtn").onclick = saveProductFromModal;
+        document.getElementById("applyStockBtn").onclick = manualStockAdjust;
+        document.getElementById("newOrderBtn").onclick = () => { resetOrderModal(); new bootstrap.Modal(document.getElementById("orderModal")).show(); };
+        document.getElementById("addItemRowBtn").onclick = addOrderItemRow;
+        document.getElementById("placeOrderBtn").onclick = placeNewOrder;
+        document.getElementById("exportCsvBtn").onclick = exportCSV;
+    });
+</script>
+</body>
+</html>
